@@ -282,6 +282,8 @@ func (s *SQLite) CheckIncompleteTasks() int {
 			// Continue processing even if alert insertion fails
 			continue
 		}
+
+		s.updateDateIndex(time.Now().UTC().Format(time.RFC3339), "alerts")
 	}
 
 	return len(tasks)

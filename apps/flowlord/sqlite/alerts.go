@@ -57,8 +57,7 @@ func (s *SQLite) AddAlert(t task.Task, message string) error {
 		return err
 	}
 
-	// Update date index - use current time for alert created_at
-	s.updateDateIndex(time.Now().Format(time.RFC3339), "alerts")
+	s.updateDateIndex(time.Now().UTC().Format(time.RFC3339), "alerts")
 
 	return nil
 }
@@ -75,7 +74,7 @@ func (s *SQLite) GetAlertsByDate(date time.Time, page, limit int) ([]AlertRecord
 		limit = DefaultPageSize
 	}
 
-	dateStr := date.Format("2006-01-02")
+	dateStr := date.UTC().Format("2006-01-02")
 
 	var totalCount int
 	err := s.db.QueryRow(`
@@ -193,4 +192,22 @@ func BuildCompactSummary(alerts []AlertRecord) []SummaryLine {
 	})
 
 	return result
+}
+
+// AlertReportDates returns sorted unique UTC calendar days for /web/alert?date= links in a Slack batch.
+// One day when every row shares a date; multiple lines when a deferred summary spans UTC midnights.
+func AlertReportDates(alerts []AlertRecord) []string {
+	if len(alerts) == 0 {
+		return []string{time.Now().UTC().Format("2006-01-02")}
+	}
+	seen := make(map[string]struct{})
+	for _, alert := range alerts {
+		seen[alert.CreatedAt.UTC().Format("2006-01-02")] = struct{}{}
+	}
+	dates := make([]string, 0, len(seen))
+	for d := range seen {
+		dates = append(dates, d)
+	}
+	sort.Strings(dates)
+	return dates
 }
