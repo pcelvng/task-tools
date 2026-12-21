@@ -636,7 +636,7 @@ func TestNotification_Tick(t *testing.T) {
 
 func TestFormatImmediateAlert(t *testing.T) {
 	tsk := task.Task{Type: "fetch", Job: "daily", Msg: "timeout"}
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().UTC().Format("2006-01-02")
 
 	type in struct {
 		port int

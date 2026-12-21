@@ -616,7 +616,7 @@ func (tm *taskMaster) formatImmediateAlert(tsk task.Task) string {
 	var message strings.Builder
 	if tm.port != 0 {
 		message.WriteString(fmt.Sprintf("see report at %v:%d/web/alert?date=%s\n",
-			tm.HostName, tm.port, time.Now().Format("2006-01-02")))
+			tm.HostName, tm.port, time.Now().UTC().Format("2006-01-02")))
 	}
 
 	key := tsk.Type
@@ -641,7 +641,7 @@ func (tm *taskMaster) sendAlertSummary(alerts []sqlite.AlertRecord) error {
 	var message strings.Builder
 	if tm.port != 0 {
 		message.WriteString(fmt.Sprintf("see report at %v:%d/web/alert?date=%s\n",
-			tm.HostName, tm.port, time.Now().Format("2006-01-02")))
+			tm.HostName, tm.port, sqlite.AlertReportDate(alerts)))
 	}
 
 	for _, line := range summary {

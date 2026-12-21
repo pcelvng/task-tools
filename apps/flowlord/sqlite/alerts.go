@@ -57,8 +57,7 @@ func (s *SQLite) AddAlert(t task.Task, message string) error {
 		return err
 	}
 
-	// Update date index - use current time for alert created_at
-	s.updateDateIndex(time.Now().Format(time.RFC3339), "alerts")
+	s.indexAlertCreatedAt(time.Now().UTC())
 
 	return nil
 }
@@ -75,7 +74,7 @@ func (s *SQLite) GetAlertsByDate(date time.Time, page, limit int) ([]AlertRecord
 		limit = DefaultPageSize
 	}
 
-	dateStr := date.Format("2006-01-02")
+	dateStr := utcCalendarDate(date)
 
 	var totalCount int
 	err := s.db.QueryRow(`
@@ -193,4 +192,30 @@ func BuildCompactSummary(alerts []AlertRecord) []SummaryLine {
 	})
 
 	return result
+}
+
+// utcCalendarDate returns YYYY-MM-DD for t in UTC (matches SQLite DATE(created_at) for alert rows).
+func utcCalendarDate(t time.Time) string {
+	y, m, d := t.UTC().Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
+}
+
+// indexAlertCreatedAt records the calendar day for an alert's created_at in date_index.
+func (s *SQLite) indexAlertCreatedAt(createdAt time.Time) {
+	s.updateDateIndex(createdAt.UTC().Format(time.RFC3339), "alerts")
+}
+
+// AlertReportDate is the ?date= value for /web/alert links for a Slack batch.
+// Uses the earliest alert day (UTC) so summaries sent after midnight still open the day that has rows.
+func AlertReportDate(alerts []AlertRecord) string {
+	if len(alerts) == 0 {
+		return utcCalendarDate(time.Now())
+	}
+	day := alerts[0].CreatedAt
+	for _, alert := range alerts[1:] {
+		if alert.CreatedAt.Before(day) {
+			day = alert.CreatedAt
+		}
+	}
+	return utcCalendarDate(day)
 }
