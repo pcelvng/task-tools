@@ -640,8 +640,10 @@ func (tm *taskMaster) sendAlertSummary(alerts []sqlite.AlertRecord) error {
 	// format message similar to current Slack format
 	var message strings.Builder
 	if tm.port != 0 {
-		message.WriteString(fmt.Sprintf("see report at %v:%d/web/alert?date=%s\n",
-			tm.HostName, tm.port, sqlite.AlertReportDate(alerts)))
+		for _, date := range sqlite.AlertReportDates(alerts) {
+			message.WriteString(fmt.Sprintf("see report at %v:%d/web/alert?date=%s\n",
+				tm.HostName, tm.port, date))
+		}
 	}
 
 	for _, line := range summary {

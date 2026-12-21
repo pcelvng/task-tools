@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -8,19 +9,20 @@ import (
 	"github.com/pcelvng/task"
 )
 
-func TestAlertReportDate(t *testing.T) {
+func TestAlertReportDates(t *testing.T) {
 	fn := func(alerts []AlertRecord) (string, error) {
-		return AlertReportDate(alerts), nil
+		return strings.Join(AlertReportDates(alerts), ","), nil
 	}
+	day19Late := time.Date(2026, 12, 19, 23, 0, 0, 0, time.UTC)
+	day20Early := time.Date(2026, 12, 20, 2, 0, 0, 0, time.UTC)
 	day19 := time.Date(2026, 12, 19, 4, 52, 9, 0, time.UTC)
-	day20 := time.Date(2026, 12, 20, 0, 5, 0, 0, time.UTC)
 	cases := trial.Cases[[]AlertRecord, string]{
-		"midnight batch uses earliest alert day": {
+		"deferred summary spanning utc midnights lists both days": {
 			Input: []AlertRecord{
-				{CreatedAt: day19},
-				{CreatedAt: day20},
+				{CreatedAt: day19Late},
+				{CreatedAt: day20Early},
 			},
-			Expected: "2026-12-19",
+			Expected: "2026-12-19,2026-12-20",
 		},
 		"single alert uses its utc day": {
 			Input:    []AlertRecord{{CreatedAt: day19}},
@@ -45,7 +47,7 @@ func TestAddAlertUpdatesDateIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("DatesByType: %v", err)
 	}
-	want := utcCalendarDate(time.Now())
+	want := time.Now().UTC().Format("2006-01-02")
 	if len(dates) != 1 || dates[0] != want {
 		t.Fatalf("date_index alerts = %v, want [%s]", dates, want)
 	}

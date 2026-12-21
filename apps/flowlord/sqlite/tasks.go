@@ -283,7 +283,7 @@ func (s *SQLite) CheckIncompleteTasks() int {
 			continue
 		}
 
-		s.indexAlertCreatedAt(time.Now().UTC())
+		s.updateDateIndex(time.Now().UTC().Format(time.RFC3339), "alerts")
 	}
 
 	return len(tasks)

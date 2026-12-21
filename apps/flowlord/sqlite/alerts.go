@@ -57,7 +57,7 @@ func (s *SQLite) AddAlert(t task.Task, message string) error {
 		return err
 	}
 
-	s.indexAlertCreatedAt(time.Now().UTC())
+	s.updateDateIndex(time.Now().UTC().Format(time.RFC3339), "alerts")
 
 	return nil
 }
@@ -74,7 +74,7 @@ func (s *SQLite) GetAlertsByDate(date time.Time, page, limit int) ([]AlertRecord
 		limit = DefaultPageSize
 	}
 
-	dateStr := utcCalendarDate(date)
+	dateStr := date.UTC().Format("2006-01-02")
 
 	var totalCount int
 	err := s.db.QueryRow(`
@@ -194,28 +194,20 @@ func BuildCompactSummary(alerts []AlertRecord) []SummaryLine {
 	return result
 }
 
-// utcCalendarDate returns YYYY-MM-DD for t in UTC (matches SQLite DATE(created_at) for alert rows).
-func utcCalendarDate(t time.Time) string {
-	y, m, d := t.UTC().Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Format("2006-01-02")
-}
-
-// indexAlertCreatedAt records the calendar day for an alert's created_at in date_index.
-func (s *SQLite) indexAlertCreatedAt(createdAt time.Time) {
-	s.updateDateIndex(createdAt.UTC().Format(time.RFC3339), "alerts")
-}
-
-// AlertReportDate is the ?date= value for /web/alert links for a Slack batch.
-// Uses the earliest alert day (UTC) so summaries sent after midnight still open the day that has rows.
-func AlertReportDate(alerts []AlertRecord) string {
+// AlertReportDates returns sorted unique UTC calendar days for /web/alert?date= links in a Slack batch.
+// One day when every row shares a date; multiple lines when a deferred summary spans UTC midnights.
+func AlertReportDates(alerts []AlertRecord) []string {
 	if len(alerts) == 0 {
-		return utcCalendarDate(time.Now())
+		return []string{time.Now().UTC().Format("2006-01-02")}
 	}
-	day := alerts[0].CreatedAt
-	for _, alert := range alerts[1:] {
-		if alert.CreatedAt.Before(day) {
-			day = alert.CreatedAt
-		}
+	seen := make(map[string]struct{})
+	for _, alert := range alerts {
+		seen[alert.CreatedAt.UTC().Format("2006-01-02")] = struct{}{}
 	}
-	return utcCalendarDate(day)
+	dates := make([]string, 0, len(seen))
+	for d := range seen {
+		dates = append(dates, d)
+	}
+	sort.Strings(dates)
+	return dates
 }

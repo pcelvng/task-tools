@@ -19,7 +19,7 @@ func (s *SQLite) updateDateIndex(timestamp, dataType string) {
 		}
 	}
 
-	dateStr := utcCalendarDate(t)
+	dateStr := t.UTC().Format("2006-01-02")
 
 	// Determine which column to update
 	var column string
